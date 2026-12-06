@@ -242,6 +242,10 @@
                     .check {
                         @apply text-green-500;
                     }
+
+                    .spinner {
+                        @apply w-5 h-5 animate-spin text-primary;
+                    }
                 }
 
                 h3 {
