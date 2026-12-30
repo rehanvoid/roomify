@@ -1,6 +1,12 @@
 import type { Route } from "./+types/home";
 import Navbar from "../../components/Navbar";
 import { ArrowRight, ArrowUp, ArrowUpRight, Clock, Layers } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent } from "react";
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const isSupportedFloorPlan = (file: File) =>
+  /\.(pdf|dwg|jpe?g)$/i.test(file.name) || ["application/pdf", "image/jpeg"].includes(file.type);
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -10,6 +16,71 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Home() {
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileReaderRef = useRef<FileReader | null>(null);
+
+  useEffect(() => () => {
+    const reader = fileReaderRef.current;
+    fileReaderRef.current = null;
+    reader?.abort();
+  }, []);
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const nextFile = input.files?.[0];
+
+    if (!nextFile) return;
+
+    const pendingReader = fileReaderRef.current;
+    fileReaderRef.current = null;
+    pendingReader?.abort();
+
+    if (nextFile.size > MAX_FILE_SIZE) {
+      setSelectedFile(null);
+      setPreviewUrl(null);
+      setUploadError("Files must be 10 MB or smaller.");
+      input.value = "";
+      return;
+    }
+
+    if (!isSupportedFloorPlan(nextFile)) {
+      setSelectedFile(null);
+      setPreviewUrl(null);
+      setUploadError("Please choose a PDF, DWG, or JPG file.");
+      input.value = "";
+      return;
+    }
+
+    setSelectedFile(nextFile);
+    setPreviewUrl(null);
+    setUploadError(null);
+
+    const reader = new FileReader();
+    fileReaderRef.current = reader;
+    reader.onload = () => {
+      if (fileReaderRef.current !== reader) return;
+
+      const isJpg = nextFile.type === "image/jpeg" || /\.jpe?g$/i.test(nextFile.name);
+      setPreviewUrl(isJpg && typeof reader.result === "string" ? reader.result : null);
+      fileReaderRef.current = null;
+    };
+    reader.onerror = () => {
+      if (fileReaderRef.current !== reader) return;
+
+      setSelectedFile(null);
+      setPreviewUrl(null);
+      setUploadError("Unable to read this file. Please try selecting it again.");
+      input.value = "";
+      fileReaderRef.current = null;
+    };
+    reader.onabort = () => {
+      if (fileReaderRef.current === reader) fileReaderRef.current = null;
+    };
+    reader.readAsDataURL(nextFile);
+  };
+
   return (
     <div className="home">
         <Navbar />
@@ -46,7 +117,26 @@ export default function Home() {
                       <h3>Upload your floor plan</h3>
                       <p>Supports PDF, DWG, and JPG formats upto 10MB</p>
                   </div>
-                  <p>Upload Images</p>
+                  <div className="upload-control">
+                    <input
+                      id="floor-plan-upload"
+                      className="upload-input"
+                      type="file"
+                      accept=".pdf,.dwg,.jpg,.jpeg,application/pdf,image/jpeg"
+                      onChange={handleFileChange}
+                    />
+                    <label className="upload-trigger" htmlFor="floor-plan-upload">
+                      Upload Images
+                    </label>
+                    <p className="upload-hint">PDF, DWG, or JPG (max 10 MB)</p>
+                    {selectedFile && (
+                      <div className="upload-selection" aria-live="polite">
+                        {previewUrl && <img className="upload-preview" src={previewUrl} alt={`Preview of ${selectedFile.name}`} />}
+                        <span className="upload-file-name">{selectedFile.name}</span>
+                      </div>
+                    )}
+                    {uploadError && <p className="upload-error" role="alert">{uploadError}</p>}
+                  </div>
                 </div>
               </div>
         </section>

@@ -461,6 +461,42 @@
                 .upload-card {
                     @apply relative w-full max-w-xl bg-white rounded-2xl shadow-xl overflow-hidden border border-zinc-100 p-8 z-10 transition-transform hover:scale-[1.01] duration-500;
 
+                    .upload-control {
+                        @apply flex flex-col items-center gap-3;
+                    }
+
+                    .upload-input {
+                        @apply sr-only;
+                    }
+
+                    .upload-trigger {
+                        @apply inline-flex cursor-pointer items-center justify-center rounded-md bg-orange-500 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-orange-600;
+                    }
+
+                    .upload-input:focus-visible + .upload-trigger {
+                        @apply outline-none ring-2 ring-orange-500 ring-offset-2;
+                    }
+
+                    .upload-hint {
+                        @apply text-xs text-zinc-500;
+                    }
+
+                    .upload-selection {
+                        @apply mt-2 flex flex-col items-center gap-2;
+                    }
+
+                    .upload-preview {
+                        @apply max-h-40 max-w-full rounded-lg object-contain;
+                    }
+
+                    .upload-file-name {
+                        @apply break-all text-sm text-zinc-700;
+                    }
+
+                    .upload-error {
+                        @apply mt-1 text-sm text-red-600;
+                    }
+
                     .upload-head {
                         @apply text-center mb-6;
 
