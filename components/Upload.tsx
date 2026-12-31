@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'r
 import { useOutletContext } from 'react-router';
 import { REDIRECT_DELAY_MS } from '../lib/constants';
 
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+
 type UploadProps = {
     onComplete?: (base64: string) => void;
 };
@@ -11,6 +13,7 @@ const Upload = ({ onComplete }: UploadProps) => {
     const [file, setFile] = useState<File | null>(null);
     const [isDragging, setIsDragging] = useState(false);
     const [progress, setProgress] = useState(0);
+    const [uploadError, setUploadError] = useState<string | null>(null);
     const { isSignedIn } = useOutletContext<AuthContext>();
     const isSignedInRef = useRef(isSignedIn);
     const redirectTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -31,6 +34,7 @@ const Upload = ({ onComplete }: UploadProps) => {
             fileReader.current?.abort();
             setFile(null);
             setProgress(0);
+            setUploadError(null);
             setIsDragging(false);
         }
     }, [isSignedIn]);
@@ -43,7 +47,13 @@ const Upload = ({ onComplete }: UploadProps) => {
     const processFile = (selectedFile: File) => {
         if (!isSignedInRef.current) return;
 
+        if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
+            setUploadError('File size must be 10 MB or less.');
+            return;
+        }
+
         clearTimers();
+        setUploadError(null);
         setFile(selectedFile);
         setProgress(0);
 
@@ -105,6 +115,7 @@ const Upload = ({ onComplete }: UploadProps) => {
 
     return (
         <div className="upload">
+            {uploadError && <p role="alert">{uploadError}</p>}
             {!file ? (
                 <div
                     className={`dropzone ${isDragging ? 'is-dragging' : ''}`}

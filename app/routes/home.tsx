@@ -3,6 +3,7 @@ import Navbar from "../../components/Navbar";
 import { ArrowRight, ArrowUp, ArrowUpRight, Clock, Layers } from "lucide-react";
 import Upload from "../../components/Upload";
 import { useNavigate } from "react-router";
+import { saveUploadedImage } from "../../lib/imageStorage";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -14,9 +15,16 @@ export function meta({}: Route.MetaArgs) {
 export default function Home() {
   const navigate = useNavigate();
 
-  const handleUploadComplete = (_base64Image: string) => {
-    const newId = Date.now().toString();
-    navigate(`/visualizer/${newId}`);
+  const handleUploadComplete = async (base64Image: string) => {
+    const newId = crypto.randomUUID();
+
+    try {
+      await saveUploadedImage(newId, base64Image);
+      navigate(`/visualizer/${newId}`);
+    } catch (error) {
+      console.error("Failed to save uploaded image", error);
+      window.alert("The image could not be saved. Please try uploading it again.");
+    }
   };
 
   return (
@@ -53,7 +61,7 @@ export default function Home() {
                           <Layers className="icon" />
                       </div>
                       <h3>Upload your floor plan</h3>
-                      <p>Supports PDF, DWG, and JPG formats upto 10MB</p>
+                      <p>Supports JPG, JPEG, and PNG images up to 10 MB</p>
                   </div>
                   <Upload onComplete={handleUploadComplete} />
                 </div>
