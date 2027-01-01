@@ -3,8 +3,8 @@ import Navbar from "../../components/Navbar";
 import { ArrowRight, ArrowUpRight, Clock, Layers } from "lucide-react";
 import Upload from "../../components/Upload";
 import { useNavigate } from "react-router";
-import { useState } from "react";
-import { createProject } from "../../lib/puter.action";
+import { useEffect, useState } from "react";
+import { createProject, getProjects } from "../../lib/puter.action";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -16,6 +16,23 @@ export function meta({}: Route.MetaArgs) {
 export default function Home() {
     const navigate = useNavigate();
     const [projects, setProjects] = useState<DesignItem[]>([]);
+
+    useEffect(() => {
+      let isMounted = true;
+
+      getProjects().then((savedProjects) => {
+        if (isMounted) {
+          setProjects((currentProjects) => [
+            ...currentProjects,
+            ...savedProjects.filter(({ id }) => !currentProjects.some((project) => project.id === id)),
+          ]);
+        }
+      });
+
+      return () => {
+        isMounted = false;
+      };
+    }, []);
 
     const handleUploadComplete = async (base64Image: string) => {
       const newId = Date.now().toString();

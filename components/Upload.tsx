@@ -4,13 +4,14 @@ import { useOutletContext } from 'react-router';
 import { REDIRECT_DELAY_MS } from '../lib/constants';
 
 type UploadProps = {
-    onComplete?: (base64: string) => void;
+    onComplete?: (base64: string) => Promise<boolean | void> | boolean | void;
 };
 
 const Upload = ({ onComplete }: UploadProps) => {
     const [file, setFile] = useState<File | null>(null);
     const [isDragging, setIsDragging] = useState(false);
     const [progress, setProgress] = useState(0);
+    const [error, setError] = useState<string | null>(null);
     const { isSignedIn } = useOutletContext<AuthContext>();
     const isSignedInRef = useRef(isSignedIn);
     const redirectTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -31,6 +32,7 @@ const Upload = ({ onComplete }: UploadProps) => {
             fileReader.current?.abort();
             setFile(null);
             setProgress(0);
+            setError(null);
             setIsDragging(false);
         }
     }, [isSignedIn]);
@@ -46,6 +48,7 @@ const Upload = ({ onComplete }: UploadProps) => {
         clearTimers();
         setFile(selectedFile);
         setProgress(0);
+        setError(null);
 
         const reader = new FileReader();
         fileReader.current = reader;
@@ -55,9 +58,22 @@ const Upload = ({ onComplete }: UploadProps) => {
 
             const base64 = reader.result;
             setProgress(100);
-            redirectTimeout.current = setTimeout(() => {
-                if (isSignedInRef.current) onComplete?.(base64);
+            redirectTimeout.current = setTimeout(async () => {
                 redirectTimeout.current = null;
+                if (!isSignedInRef.current) return;
+
+                try {
+                    const completed = await onComplete?.(base64);
+                    if (completed === false) {
+                        setFile(null);
+                        setProgress(0);
+                        setError('Upload failed. Please try again.');
+                    }
+                } catch {
+                    setFile(null);
+                    setProgress(0);
+                    setError('Upload failed. Please try again.');
+                }
             }, REDIRECT_DELAY_MS);
         };
 
@@ -125,7 +141,9 @@ const Upload = ({ onComplete }: UploadProps) => {
                             <UploadIcon size={20} />
                         </div>
                         <p>
-                            {isSignedIn ? (
+                            {error ? (
+                                <span className="upload-error" role="alert">{error}</span>
+                            ) : isSignedIn ? (
                                 "Click to upload or just drag and drop"
                             ) : (
                                 "Sign in or sign up with Puter to upload"

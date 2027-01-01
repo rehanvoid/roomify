@@ -64,3 +64,37 @@ export const uploadImageToHosting = async ({
         return null;
     }
 };
+
+export const uploadImageToPrivateStorage = async ({
+    url,
+    projectId,
+    label,
+}: Omit<StoreHostedImageParams, "hosting">): Promise<string | null> => {
+    if (!puter.appDataPath || !url || !/^[\w-]+$/.test(projectId)) return null;
+
+    try {
+        const resolved =
+            label === "rendered"
+                ? await imageUrlToPngBlob(url).then((blob) =>
+                      blob ? { blob, contentType: "image/png" } : null,
+                  )
+                : await fetchBlobFromUrl(url);
+
+        if (!resolved) return null;
+
+        const contentType = resolved.contentType || resolved.blob.type || "";
+        const ext = getImageExtension(contentType, url);
+        const dir = `${puter.appDataPath}-private/projects/${projectId}`;
+        const filePath = `${dir}/${label}.${ext}`;
+        const uploadFile = new File([resolved.blob], `${label}.${ext}`, {
+            type: contentType,
+        });
+
+        await puter.fs.mkdir(dir, { createMissingParents: true });
+        await puter.fs.write(filePath, uploadFile);
+        return filePath;
+    } catch (error) {
+        console.warn(`Failed to store private image: ${error}`);
+        return null;
+    }
+};
