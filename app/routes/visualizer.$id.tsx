@@ -1,23 +1,14 @@
 import { useEffect, useState } from "react";
-import { useLocation, useParams } from "react-router";
+import { useParams } from "react-router";
 import { getProject } from "../../lib/puter.action";
 
 const VisualizerId = () => {
-    const location = useLocation();
     const { id } = useParams();
-    const navigationState = location.state as VisualizerLocationState | null;
     const [project, setProject] = useState<DesignItem | null>(null);
-    const [isLoading, setIsLoading] = useState(!navigationState);
+    const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (navigationState) {
-            setProject(null);
-            setError(null);
-            setIsLoading(false);
-            return;
-        }
-
         setProject(null);
         setError(null);
         setIsLoading(true);
@@ -48,7 +39,7 @@ const VisualizerId = () => {
         return () => {
             isMounted = false;
         };
-    }, [id, navigationState]);
+    }, [id]);
 
     if (isLoading) {
         return <section aria-busy="true"><p role="status">Loading project...</p></section>;
@@ -58,8 +49,8 @@ const VisualizerId = () => {
         return <section><h1>Project unavailable</h1><p role="alert">{error}</p></section>;
     }
 
-    const initialImage = navigationState?.initialImage ?? project?.sourceImage;
-    const name = navigationState?.name ?? project?.name;
+    const initialImage = project?.sourceImage;
+    const name = project?.name;
 
     return (
         <section>

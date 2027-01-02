@@ -2,7 +2,7 @@ import type { Route } from "./+types/home";
 import Navbar from "../../components/Navbar";
 import { ArrowRight, ArrowUpRight, Clock, Layers } from "lucide-react";
 import Upload from "../../components/Upload";
-import { useNavigate } from "react-router";
+import { useNavigate, useOutletContext } from "react-router";
 import { useEffect, useState } from "react";
 import { createProject, getProjects } from "../../lib/puter.action";
 
@@ -14,25 +14,24 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Home() {
+    const { userId, isSignedIn } = useOutletContext<AuthContext>();
     const navigate = useNavigate();
-    const [projects, setProjects] = useState<DesignItem[]>([]);
+    const [listing, setListing] = useState<{ userId: string; projects: DesignItem[] } | null>(null);
+    const projects = isSignedIn && listing?.userId === userId ? listing.projects : [];
 
     useEffect(() => {
-      let isMounted = true;
+      setListing(null);
+      if (!isSignedIn || !userId) return;
 
-      getProjects().then((savedProjects) => {
-        if (isMounted) {
-          setProjects((currentProjects) => [
-            ...currentProjects,
-            ...savedProjects.filter(({ id }) => !currentProjects.some((project) => project.id === id)),
-          ]);
-        }
+      let active = true;
+      getProjects().then((projects) => {
+        if (active) setListing({ userId, projects });
       });
 
       return () => {
-        isMounted = false;
+        active = false;
       };
-    }, []);
+    }, [isSignedIn, userId]);
 
     const handleUploadComplete = async (base64Image: string) => {
       const newId = Date.now().toString();
@@ -51,15 +50,7 @@ export default function Home() {
         return false;
       }
 
-      setProjects((prev) => [newItem, ...prev,]);
-
-      navigate(`/visualizer/${newId}`, {
-        state: {
-          initialImage: saved.sourceImage,
-          initialRender: saved.renderedImage || null,
-          name
-        }
-      });
+      navigate(`/visualizer/${newId}`);
       return true;
     }
 
