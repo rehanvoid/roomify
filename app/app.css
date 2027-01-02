@@ -220,6 +220,10 @@
                     @apply text-zinc-900 font-bold text-sm mb-1;
                 }
 
+                .upload-error {
+                    @apply text-red-600 font-bold text-sm mb-1;
+                }
+
                 .help {
                     @apply text-zinc-500 text-xs;
                 }
